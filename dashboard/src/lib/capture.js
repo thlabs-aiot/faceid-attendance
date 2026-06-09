@@ -37,6 +37,8 @@ export async function capturePhoto() {
   });
 }
 
+export const isNative = () => Capacitor.isNativePlatform();
+
 // Xin quyền camera + vị trí trên Android (gọi trước khi mở camera live).
 export async function ensurePermissions() {
   if (!Capacitor.isNativePlatform()) return;
@@ -48,6 +50,38 @@ export async function ensurePermissions() {
     const { Geolocation } = await import("@capacitor/geolocation");
     await Geolocation.requestPermissions();
   } catch {}
+}
+
+// Trạng thái quyền hiện tại: { native, camera, location }
+// camera/location ∈ 'granted' | 'denied' | 'prompt' | 'unknown'
+export async function getPermissionStatus() {
+  if (!Capacitor.isNativePlatform())
+    return { native: false, camera: "granted", location: "granted" };
+  const out = { native: true, camera: "unknown", location: "unknown" };
+  try {
+    const { Camera } = await import("@capacitor/camera");
+    out.camera = (await Camera.checkPermissions()).camera;
+  } catch {}
+  try {
+    const { Geolocation } = await import("@capacitor/geolocation");
+    out.location = (await Geolocation.checkPermissions()).location;
+  } catch {}
+  return out;
+}
+
+// Hiện hộp thoại xin quyền (native) — trả về trạng thái sau khi xin.
+export async function requestAllPermissions() {
+  if (!Capacitor.isNativePlatform())
+    return { native: false, camera: "granted", location: "granted" };
+  try {
+    const { Camera } = await import("@capacitor/camera");
+    await Camera.requestPermissions({ permissions: ["camera"] });
+  } catch {}
+  try {
+    const { Geolocation } = await import("@capacitor/geolocation");
+    await Geolocation.requestPermissions();
+  } catch {}
+  return getPermissionStatus();
 }
 
 // Lấy GPS (best-effort), trả về {lat,lng} hoặc null.

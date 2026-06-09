@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Server, LogIn, LogOut, CheckCircle2, XCircle, Wifi } from "lucide-react";
+import { Server, LogIn, LogOut, CheckCircle2, XCircle, Wifi, ShieldCheck } from "lucide-react";
 import { getBackendUrl, setBackendUrl, login, logout, ping, isLoggedIn, getUser } from "../lib/api";
+import { requestAllPermissions, isNative } from "../lib/capture";
 
 export default function SettingsView({ onAuthChange }) {
   const [url, setUrl] = useState(getBackendUrl());
@@ -30,6 +31,15 @@ export default function SettingsView({ onAuthChange }) {
   };
 
   const doLogout = () => { logout(); setMsg({ ok: true, text: "Đã đăng xuất." }); onAuthChange?.(); };
+
+  const askPerms = async () => {
+    localStorage.removeItem("permsSkipped");
+    const s = await requestAllPermissions();
+    if (s.camera === "granted" && s.location === "granted")
+      setMsg({ ok: true, text: "Đã cấp đủ quyền Camera & Vị trí." });
+    else
+      setMsg({ ok: false, text: "Còn quyền chưa cấp. Có thể vào Cài đặt điện thoại → Ứng dụng để bật." });
+  };
 
   return (
     <div className="mx-auto w-full max-w-lg space-y-4">
@@ -81,6 +91,19 @@ export default function SettingsView({ onAuthChange }) {
           </>
         )}
       </div>
+
+      {isNative() && (
+        <div className="rounded-2xl border border-gray-800 bg-white/5 p-5 backdrop-blur-md">
+          <h2 className="mb-2 flex items-center gap-2 text-lg font-bold text-white">
+            <ShieldCheck className="h-5 w-5 text-[#00F0FF]" /> Quyền ứng dụng
+          </h2>
+          <p className="mb-4 text-xs text-gray-500">Camera (chụp nhận diện) & Vị trí (GPS điểm danh).</p>
+          <button onClick={askPerms}
+            className="w-full rounded-xl bg-white/10 py-2.5 text-sm font-semibold text-gray-200">
+            Cấp / kiểm tra quyền Camera & Vị trí
+          </button>
+        </div>
+      )}
 
       {msg && (
         <div className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm ${

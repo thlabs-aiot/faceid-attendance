@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import Sidebar from "./components/Sidebar";
 import TopBar from "./components/TopBar";
 import BottomTabs from "./components/BottomTabs";
+import PermissionsGate from "./components/PermissionsGate";
 import DashboardView from "./views/DashboardView";
 import AttendanceView from "./views/AttendanceView";
 import EnrollView from "./views/EnrollView";
@@ -20,6 +21,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen w-full bg-[#0B0F19] text-gray-200">
+      <PermissionsGate />
       {/* Sidebar cố định trên desktop */}
       <aside className="hidden w-64 shrink-0 border-r border-gray-800 bg-[#0B0F19]/60 lg:block">
         <div className="sticky top-0 h-screen">

@@ -184,6 +184,8 @@ Nhận diện: cosine similarity embedding đã chuẩn hoá; ngưỡng `RECOGNI
 3. `4c298d4` — App Android **điểm danh thật**: thêm `lib/api.js`, SettingsView (server URL + login), AttendanceView, HistoryView; route theo tab; bật cleartext.
 4. `7a0da2f` — **Đăng ký khuôn mặt** trong app (EnrollView, hàm enroll).
 5. `98bd69d` — **CameraView**: camera live lớn + **tracking FaceDetector** + **dấu chìm GPS/thời gian**; lịch sử hiển thị ảnh thật (backend mount `/media`, trả `image_url`).
+6. `7024a30` — thêm `CLAUDE.md`.
+7. (sau đó) — **PermissionsGate**: bảng xin quyền Camera + Vị trí hiện khi mở app (native), có nút cấp lại quyền trong Cài đặt. Hàm trong `lib/capture.js`: `getPermissionStatus`, `requestAllPermissions`, `isNative`.
 
 Cả 4 lần build APK trước đều **thành công** (~2 phút/lần).
 
