@@ -1,16 +1,31 @@
 import {
   LayoutDashboard, History, Settings, ScanFace, UserPlus,
 } from "lucide-react";
+import { getRole } from "../lib/api";
+import { isNative } from "../lib/capture";
 
-export const NAV = [
-  { key: "attendance", label: "Điểm danh", icon: ScanFace },
-  { key: "enroll", label: "Đăng ký", icon: UserPlus },
-  { key: "history", label: "Lịch sử", icon: History },
-  { key: "dashboard", label: "Tổng quan", icon: LayoutDashboard },
-  { key: "settings", label: "Cài đặt", icon: Settings },
-];
+export function getNavItems() {
+  const role = getRole();
+  const native = isNative();
+  
+  const base = [
+    { key: "attendance", label: "Điểm danh", icon: ScanFace },
+    { key: "history", label: "Lịch sử", icon: History },
+  ];
+  
+  // Nếu là admin và đang chạy trên Web (không phải Native App)
+  if (role === "admin" && !native) {
+    base.unshift({ key: "dashboard", label: "Tổng quan", icon: LayoutDashboard });
+    base.splice(2, 0, { key: "enroll", label: "Đăng ký", icon: UserPlus });
+  }
+
+  base.push({ key: "settings", label: "Cài đặt", icon: Settings });
+  return base;
+}
 
 export default function Sidebar({ active, onSelect }) {
+  const items = getNavItems();
+  
   return (
     <div className="flex h-full flex-col gap-2 p-4">
       <div className="mb-6 flex items-center gap-3 px-2">
@@ -24,7 +39,7 @@ export default function Sidebar({ active, onSelect }) {
       </div>
 
       <nav className="flex flex-1 flex-col gap-1">
-        {NAV.map(({ key, label, icon: Icon }) => {
+        {items.map(({ key, label, icon: Icon }) => {
           const on = active === key;
           return (
             <button
@@ -48,7 +63,7 @@ export default function Sidebar({ active, onSelect }) {
           <span className="h-2 w-2 rounded-full bg-emerald-400 animate-blink" />
           Hệ thống đang hoạt động
         </div>
-        <p className="mt-1 text-[11px] text-gray-500">Edge node · Jetson-01</p>
+        <p className="mt-1 text-[11px] text-gray-500">Edge node · {getRole().toUpperCase()}</p>
       </div>
     </div>
   );

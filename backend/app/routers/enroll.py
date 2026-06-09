@@ -28,12 +28,12 @@ def _employee_out(emp: Employee) -> EmployeeOut:
 async def enroll(
     employee_code: str = Form(...),
     full_name: str = Form(...),
-    department: str = Form(""),
-    job_title: str = Form(""),
+    department: Optional[str] = Form(""),
+    job_title: Optional[str] = Form(""),
     angles: str = Form("[]"),            # JSON list nhãn góc, song song với images
     images: List[UploadFile] = File(...),
     db: Session = Depends(get_db),
-    _user: str = Depends(require_auth),
+    _admin: dict = Depends(require_admin),
 ):
     if not images:
         raise HTTPException(400, "Cần ít nhất một ảnh khuôn mặt")
@@ -97,6 +97,6 @@ async def enroll(
 
 
 @router.get("/employees", response_model=list[EmployeeOut])
-def list_employees(db: Session = Depends(get_db), _user: str = Depends(require_auth)):
+def list_employees(db: Session = Depends(get_db), _admin: dict = Depends(require_admin)):
     emps = db.query(Employee).order_by(Employee.created_at.desc()).all()
     return [_employee_out(e) for e in emps]

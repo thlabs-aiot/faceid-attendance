@@ -1,53 +1,74 @@
 import { useEffect, useState } from "react";
-import { Users, UserCheck, UserX, ShieldAlert } from "lucide-react";
+import { Users, UserCheck, UserX, ShieldAlert, RefreshCw } from "lucide-react";
 import StatCard from "../components/StatCard";
-import LiveCamera from "../components/LiveCamera";
 import RecentScans from "../components/RecentScans";
 import AttendanceTable from "../components/AttendanceTable";
-import { INITIAL_SCANS, STATS, makeScan } from "../data/mock";
+import { fetchStats, getBackendUrl } from "../lib/api";
+import { avatarDataUri } from "../lib/avatar";
 
-// Lưu ý: màn hình tổng quan này hiện dùng DỮ LIỆU MẪU (mô phỏng) để minh hoạ giao diện.
-// Số liệu thật sẽ được nối từ backend ở bước sau.
 export default function DashboardView() {
-  const [scans, setScans] = useState(INITIAL_SCANS);
-  const [stats, setStats] = useState(STATS);
+  const [stats, setStats] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
 
-  useEffect(() => {
-    const t = setInterval(() => {
-      const known = Math.random() > 0.18;
-      const s = makeScan(known);
-      setScans((prev) => [s, ...prev].slice(0, 14));
-      setStats((p) => ({
-        ...p,
-        present: known ? Math.min(p.expected, p.present + 1) : p.present,
-        absent: known ? Math.max(0, p.absent - 1) : p.absent,
-        alerts: known ? p.alerts : p.alerts + 1,
-      }));
-    }, 4200);
-    return () => clearInterval(t);
-  }, []);
+  const load = async () => {
+    setBusy(true); setError(null);
+    try {
+      const data = await fetchStats();
+      setStats(data);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
-  const latest = scans[0];
+  useEffect(() => { load(); }, []);
+
+  if (error) {
+    return <div className="text-red-500 p-4 rounded-xl border border-red-500/30 bg-red-500/10">{error}</div>;
+  }
+
+  if (!stats) {
+    return <div className="text-gray-400 p-4">Đang tải dữ liệu...</div>;
+  }
+
+  // Convert API logs to the format expected by UI components
+  const mappedLogs = stats.recent_logs.map(r => ({
+    id: r.id,
+    name: r.full_name,
+    code: r.employee_code,
+    time: new Date(r.timestamp).toLocaleTimeString("vi-VN"),
+    known: r.confidence > 0.4,
+    camera: r.source,
+    image: r.image_url ? getBackendUrl() + r.image_url : avatarDataUri(r.full_name)
+  }));
+
+  const expected = stats.total_employees;
+  const present = stats.present_today;
+  const absent = stats.absent_today;
+  const pct = expected > 0 ? Math.round((present / expected) * 100) : 0;
 
   return (
     <>
-      <div className="mb-4 rounded-xl border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-[11px] text-amber-300/80">
-        ⓘ Màn hình tổng quan đang hiển thị <b>dữ liệu mẫu</b>. Dùng tab <b>Điểm danh</b> để nhận diện thật.
+      <div className="mb-4 flex justify-between items-center">
+        <h2 className="text-xl font-bold text-white">Tổng quan nhân sự</h2>
+        <button onClick={load} disabled={busy} className="flex items-center gap-1.5 rounded-lg border border-gray-700 bg-white/5 px-3 py-1.5 text-sm text-gray-300 hover:bg-white/10">
+          <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} /> Cập nhật
+        </button>
       </div>
 
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Tổng nhân sự dự kiến" value={stats.expected} delta="Ca sáng · 06:00–14:00" icon={Users} accent="blue" />
-        <StatCard label="Có mặt hôm nay" value={stats.present} delta={`${Math.round((stats.present / stats.expected) * 100)}% tổng số`} icon={UserCheck} accent="green" />
-        <StatCard label="Vắng mặt" value={stats.absent} delta="Chưa điểm danh" icon={UserX} accent="cyan" />
-        <StatCard label="Cảnh báo / Lạ" value={stats.alerts} delta="Khuôn mặt chưa nhận diện" icon={ShieldAlert} accent="red" />
+        <StatCard label="Tổng nhân sự" value={expected} delta="Đã đăng ký" icon={Users} accent="blue" />
+        <StatCard label="Có mặt hôm nay" value={present} delta={`${pct}% tổng số`} icon={UserCheck} accent="green" />
+        <StatCard label="Vắng mặt" value={absent} delta="Chưa điểm danh" icon={UserX} accent="cyan" />
+        <StatCard label="Nguồn quét" value={mappedLogs.length} delta="Lượt điểm danh mới nhất" icon={ShieldAlert} accent="purple" />
       </section>
 
       <section className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2"><LiveCamera latest={latest} /></div>
-        <div className="lg:col-span-1"><RecentScans scans={scans} /></div>
+        <div className="lg:col-span-1"><RecentScans scans={mappedLogs.slice(0, 5)} /></div>
+        <div className="lg:col-span-2"><AttendanceTable scans={mappedLogs} /></div>
       </section>
-
-      <section className="mt-4"><AttendanceTable scans={scans} /></section>
     </>
   );
 }

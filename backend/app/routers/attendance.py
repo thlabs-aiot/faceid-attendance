@@ -50,7 +50,7 @@ async def recognize(
     gps_lng: Optional[float] = Form(None),
     source: str = Form("web"),
     db: Session = Depends(get_db),
-    _user: str = Depends(require_auth),
+    _user_info: dict = Depends(require_auth),
 ):
     content = await image.read()
     face = face_engine.detect_largest_face(content)
@@ -109,7 +109,7 @@ async def recognize(
 
 
 @router.get("/logs")
-def logs(limit: int = 50, db: Session = Depends(get_db), _user: str = Depends(require_auth)):
+def logs(limit: int = 50, db: Session = Depends(get_db), _user_info: dict = Depends(require_auth)):
     rows = (db.query(AttendanceLog)
             .order_by(AttendanceLog.timestamp.desc()).limit(limit).all())
     out = []
@@ -128,3 +128,24 @@ def logs(limit: int = 50, db: Session = Depends(get_db), _user: str = Depends(re
             "image_url": f"/media/{r.image_path}" if r.image_path else None,
         })
     return out
+
+@router.get("/dashboard/stats")
+def dashboard_stats(db: Session = Depends(get_db), _admin: dict = Depends(require_auth)):
+    from datetime import datetime
+    
+    total_emps = db.query(Employee).count()
+    
+    today = datetime.utcnow().date()
+    # Danh sách NV điểm danh hôm nay
+    logs_today = db.query(AttendanceLog).filter(AttendanceLog.timestamp >= datetime(today.year, today.month, today.day)).all()
+    present_emps = len(set(log.employee_id for log in logs_today if log.employee_id))
+    
+    # 5 logs gần nhất
+    recent_logs = logs(limit=5, db=db, _user_info=_admin)
+    
+    return {
+        "total_employees": total_emps,
+        "present_today": present_emps,
+        "absent_today": total_emps - present_emps,
+        "recent_logs": recent_logs
+    }

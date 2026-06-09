@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 
-import Sidebar from "./components/Sidebar";
+import Sidebar, { getNavItems } from "./components/Sidebar";
 import TopBar from "./components/TopBar";
 import BottomTabs from "./components/BottomTabs";
 import PermissionsGate from "./components/PermissionsGate";
@@ -18,6 +18,14 @@ export default function App() {
 
   const select = (k) => { setActive(k); setDrawer(false); };
   const goSettings = () => select("settings");
+
+  // Kiểm tra quyền truy cập tab
+  useEffect(() => {
+    const allowed = getNavItems().map(n => n.key);
+    if (!allowed.includes(active)) {
+      setActive("attendance");
+    }
+  }, [authTick, active]);
 
   return (
     <div className="flex min-h-screen w-full bg-[#0B0F19] text-gray-200">

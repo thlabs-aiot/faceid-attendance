@@ -1,5 +1,5 @@
 // Lớp giao tiếp với backend FastAPI (nhận diện khuôn mặt thật).
-const LS = { url: "backendUrl", token: "token", user: "user" };
+const LS = { url: "backendUrl", token: "token", user: "user", role: "role" };
 
 // Mặc định: server chạy local trên máy tính (đổi trong màn hình Cài đặt).
 const DEFAULT_URL = "http://192.168.1.68:8000";
@@ -9,11 +9,13 @@ export const getBackendUrl = () =>
 export const setBackendUrl = (v) => localStorage.setItem(LS.url, v.trim());
 export const getToken = () => localStorage.getItem(LS.token) || "";
 export const getUser = () => localStorage.getItem(LS.user) || "";
+export const getRole = () => localStorage.getItem(LS.role) || "employee";
 export const isLoggedIn = () => !!getToken();
 
 export function logout() {
   localStorage.removeItem(LS.token);
   localStorage.removeItem(LS.user);
+  localStorage.removeItem(LS.role);
 }
 
 async function req(path, { method = "GET", body, auth = true } = {}) {
@@ -46,7 +48,12 @@ export async function login(username, password) {
   });
   localStorage.setItem(LS.token, r.token);
   localStorage.setItem(LS.user, r.username);
+  localStorage.setItem(LS.role, r.role || "employee");
   return r;
+}
+
+export async function fetchStats() {
+  return req("/api/dashboard/stats");
 }
 
 export async function ping() {
