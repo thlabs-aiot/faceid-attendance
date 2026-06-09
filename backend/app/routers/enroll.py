@@ -2,7 +2,7 @@
 import json
 import uuid
 from datetime import datetime
-from typing import List
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Form, UploadFile, File, HTTPException
 from sqlalchemy.orm import Session
@@ -11,7 +11,7 @@ from .. import config, face_engine
 from ..database import get_db
 from ..models import Employee, FaceEmbedding
 from ..schemas import EnrollResponse, EmployeeOut
-from .auth import require_auth
+from .auth import require_auth, require_admin
 
 router = APIRouter(prefix="/api/enroll", tags=["enroll"])
 
