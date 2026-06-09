@@ -1,13 +1,11 @@
 import {
-  LayoutDashboard, Video, Users, History, ShieldAlert, Settings, ScanFace,
+  LayoutDashboard, History, Settings, ScanFace,
 } from "lucide-react";
 
 export const NAV = [
+  { key: "attendance", label: "Điểm danh", icon: ScanFace },
   { key: "dashboard", label: "Tổng quan", icon: LayoutDashboard },
-  { key: "live", label: "Camera trực tiếp", icon: Video },
-  { key: "staff", label: "Nhân viên", icon: Users },
   { key: "history", label: "Lịch sử", icon: History },
-  { key: "alerts", label: "Cảnh báo", icon: ShieldAlert },
   { key: "settings", label: "Cài đặt", icon: Settings },
 ];
 

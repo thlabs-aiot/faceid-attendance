@@ -3,6 +3,7 @@
   "appName": "FaceID Attendance",
   "webDir": "dist",
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "http",
+    "cleartext": true
   }
 }
