@@ -78,17 +78,28 @@ export default function AttendanceView({ goSettings }) {
 
       {result && result.matched && (
         <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 animate-slide-in">
-          <div className="flex items-center gap-3">
-            <CheckCircle2 className="h-10 w-10 shrink-0 text-emerald-400" />
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="mt-1 h-10 w-10 shrink-0 text-emerald-400" />
             <div className="min-w-0 flex-1">
               <p className="text-lg font-bold text-white truncate">{result.employee.full_name}</p>
-              <p className="text-xs text-emerald-300/80">
+              <p className="text-xs text-emerald-300/80 mb-2">
                 {result.employee.employee_code} · {result.employee.department || ""}
               </p>
+              
+              <div className="grid grid-cols-2 gap-2 text-[11px]">
+                <div className="rounded-lg bg-black/20 p-2">
+                  <p className="text-gray-500 mb-0.5">Thời gian</p>
+                  <p className="font-mono text-gray-200">{new Date(result.timestamp).toLocaleTimeString("vi-VN")}</p>
+                </div>
+                <div className="rounded-lg bg-black/20 p-2">
+                  <p className="text-gray-500 mb-0.5">Tọa độ GPS</p>
+                  <p className="font-mono text-gray-200">{gps ? `${gps.lat.toFixed(4)}, ${gps.lng.toFixed(4)}` : "Không có"}</p>
+                </div>
+              </div>
             </div>
             <div className="text-right shrink-0">
               <p className="font-mono text-lg font-bold text-[#00F0FF]">{(result.confidence * 100).toFixed(0)}%</p>
-              <p className="font-mono text-[10px] text-gray-400">{new Date(result.timestamp).toLocaleTimeString("vi-VN")}</p>
+              <p className="text-[10px] text-gray-500">Độ tin cậy</p>
             </div>
           </div>
         </div>
