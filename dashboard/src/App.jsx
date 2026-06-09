@@ -6,6 +6,7 @@ import TopBar from "./components/TopBar";
 import BottomTabs from "./components/BottomTabs";
 import DashboardView from "./views/DashboardView";
 import AttendanceView from "./views/AttendanceView";
+import EnrollView from "./views/EnrollView";
 import HistoryView from "./views/HistoryView";
 import SettingsView from "./views/SettingsView";
 
@@ -45,6 +46,7 @@ export default function App() {
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-4 lg:pb-6">
           {active === "attendance" && <AttendanceView key={authTick} goSettings={goSettings} />}
+          {active === "enroll" && <EnrollView key={authTick} goSettings={goSettings} />}
           {active === "dashboard" && <DashboardView />}
           {active === "history" && <HistoryView key={authTick} goSettings={goSettings} />}
           {active === "settings" && <SettingsView onAuthChange={() => setAuthTick((t) => t + 1)} />}

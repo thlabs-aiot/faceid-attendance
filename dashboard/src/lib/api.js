@@ -68,3 +68,16 @@ export async function recognize(blob, { location = "", gps = null } = {}) {
 export async function fetchLogs(limit = 50) {
   return req(`/api/attendance/logs?limit=${limit}`);
 }
+
+// Đăng ký khuôn mặt người mới: gửi thông tin + nhiều ảnh đa góc.
+// captures = [{ blob, label }, ...]
+export async function enroll(info, captures) {
+  const fd = new FormData();
+  fd.append("employee_code", info.employee_code);
+  fd.append("full_name", info.full_name);
+  fd.append("department", info.department || "");
+  fd.append("job_title", info.job_title || "");
+  fd.append("angles", JSON.stringify(captures.map((c) => c.label)));
+  captures.forEach((c, i) => fd.append("images", c.blob, `face_${i}.jpg`));
+  return req("/api/enroll", { method: "POST", body: fd });
+}
