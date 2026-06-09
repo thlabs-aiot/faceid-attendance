@@ -122,6 +122,8 @@ def logs(limit: int = 50, db: Session = Depends(get_db), _user: str = Depends(re
             "timestamp": r.timestamp.isoformat(),
             "source": r.source,
             "location": r.location,
+            "gps_lat": r.gps_lat,
+            "gps_lng": r.gps_lng,
             "confidence": r.confidence,
             "image_url": f"/media/{r.image_path}" if r.image_path else None,
         })
