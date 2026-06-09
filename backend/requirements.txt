@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic
+python-multipart
+numpy
+opencv-python-headless
+onnxruntime==1.20.1
+insightface
+pillow

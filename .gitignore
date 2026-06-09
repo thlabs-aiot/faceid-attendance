@@ -1,0 +1,22 @@
+# ---- Python / backend ----
+.venv/
+__pycache__/
+*.pyc
+backend/data/
+backend/certs/          # KHÔNG commit khoá riêng TLS
+backend/test_e2e.py
+
+# ---- Node / dashboard ----
+node_modules/
+dashboard/dist/
+dashboard/android/      # sinh tự động khi build (Capacitor)
+dashboard/ios/
+
+# ---- Logs / tạm ----
+*.log
+
+# ---- Hệ điều hành / IDE ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

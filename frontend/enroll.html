@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Đăng ký khuôn mặt</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>Đăng ký khuôn mặt</h1>
+    <a href="/">← Về</a>
+  </header>
+
+  <div class="app">
+    <!-- Bước 1: thông tin cá nhân -->
+    <div id="infoStep" class="card">
+      <h2>Bước 1 — Thông tin</h2>
+      <label>Mã nhân viên *</label>
+      <input type="text" id="empCode" placeholder="VD: NV001">
+      <label>Họ và tên *</label>
+      <input type="text" id="fullName" placeholder="VD: Nguyễn Văn A">
+      <label>Phòng / Tổ</label>
+      <input type="text" id="department" placeholder="VD: Tổ lắp ráp">
+      <label>Công việc</label>
+      <input type="text" id="jobTitle" placeholder="VD: Công nhân">
+      <button class="btn" id="toScanBtn">Tiếp tục quét khuôn mặt →</button>
+    </div>
+
+    <!-- Bước 2: quét đa góc -->
+    <div id="scanStep" class="card hidden">
+      <h2>Bước 2 — Quét khuôn mặt</h2>
+      <div class="instruction" id="instruction">Nhìn thẳng vào camera</div>
+      <div class="camera-wrap">
+        <video id="video" playsinline muted></video>
+        <div class="camera-overlay"><div class="face-frame"></div></div>
+      </div>
+      <button class="btn ok" id="captureBtn">📸 Chụp góc này (<span id="stepIdx">1</span>/<span id="stepTotal">5</span>)</button>
+      <div class="thumbs" id="thumbs"></div>
+      <button class="btn" id="submitBtn" disabled>✅ Hoàn tất đăng ký</button>
+      <p class="muted" id="hint" style="margin-top:10px"></p>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    Auth.requireLogin();
+
+    const STEPS = [
+      { label: "front", text: "Nhìn thẳng vào camera" },
+      { label: "left",  text: "Quay mặt sang TRÁI một chút" },
+      { label: "right", text: "Quay mặt sang PHẢI một chút" },
+      { label: "up",    text: "Ngẩng đầu LÊN một chút" },
+      { label: "down",  text: "Cúi đầu XUỐNG một chút" },
+    ];
+    let current = 0;
+    const captured = [];  // {blob, label}
+
+    const video = document.getElementById("video");
+    const instruction = document.getElementById("instruction");
+    const stepIdx = document.getElementById("stepIdx");
+    const thumbs = document.getElementById("thumbs");
+    document.getElementById("stepTotal").textContent = STEPS.length;
+
+    document.getElementById("toScanBtn").addEventListener("click", async () => {
+      const code = document.getElementById("empCode").value.trim();
+      const name = document.getElementById("fullName").value.trim();
+      if (!code || !name) return toast("Nhập Mã NV và Họ tên");
+      document.getElementById("infoStep").classList.add("hidden");
+      document.getElementById("scanStep").classList.remove("hidden");
+      try {
+        await Camera.start(video, "user");
+      } catch (e) {
+        instruction.innerHTML = "⚠️ " + e.message;
+        instruction.style.background = "#fee2e2";
+        instruction.style.color = "#991b1b";
+        document.getElementById("captureBtn").disabled = true;
+      }
+    });
+
+    function refreshInstruction() {
+      if (current < STEPS.length) {
+        instruction.textContent = STEPS[current].text;
+        stepIdx.textContent = current + 1;
+      } else {
+        instruction.textContent = "Đã quét đủ! Bấm Hoàn tất.";
+      }
+    }
+
+    document.getElementById("captureBtn").addEventListener("click", async () => {
+      if (current >= STEPS.length) return;
+      const blob = await Camera.capture(video);
+      const label = STEPS[current].label;
+      captured.push({ blob, label });
+      const img = document.createElement("img");
+      img.src = URL.createObjectURL(blob);
+      thumbs.appendChild(img);
+      current++;
+      refreshInstruction();
+      if (captured.length >= 3) document.getElementById("submitBtn").disabled = false;
+      document.getElementById("hint").textContent =
+        `Đã chụp ${captured.length} góc. Cần tối thiểu 3 góc.`;
+    });
+
+    document.getElementById("submitBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true; btn.textContent = "Đang xử lý...";
+      const fd = new FormData();
+      fd.append("employee_code", document.getElementById("empCode").value.trim());
+      fd.append("full_name", document.getElementById("fullName").value.trim());
+      fd.append("department", document.getElementById("department").value.trim());
+      fd.append("job_title", document.getElementById("jobTitle").value.trim());
+      fd.append("angles", JSON.stringify(captured.map(c => c.label)));
+      captured.forEach((c, i) => fd.append("images", c.blob, `face_${i}.jpg`));
+      try {
+        const r = await api("/api/enroll", { method: "POST", body: fd });
+        Camera.stop();
+        toast(r.message);
+        setTimeout(() => location.href = "/", 1500);
+      } catch (e) {
+        toast(e.message); btn.disabled = false; btn.textContent = "✅ Hoàn tất đăng ký";
+      }
+    });
+
+    window.addEventListener("pagehide", () => Camera.stop());
+  </script>
+</body>
+</html>

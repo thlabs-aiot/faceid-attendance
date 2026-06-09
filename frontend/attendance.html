@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Điểm danh</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>Chụp & Điểm danh</h1>
+    <a href="/">← Về</a>
+  </header>
+
+  <div class="app">
+    <div class="card">
+      <label>Địa điểm</label>
+      <input type="text" id="location" placeholder="VD: Cổng chính - Xưởng B">
+      <p class="muted" id="clock"></p>
+      <p class="muted" id="gpsInfo">📍 Đang lấy vị trí...</p>
+
+      <div class="camera-wrap">
+        <video id="video" playsinline muted></video>
+        <div class="camera-overlay"><div class="face-frame"></div></div>
+      </div>
+
+      <button class="btn ok big" id="captureBtn">📸 Chụp để điểm danh</button>
+      <div id="result"></div>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    Auth.requireLogin();
+    const video = document.getElementById("video");
+    const resultEl = document.getElementById("result");
+    let gps = null;
+
+    // Đồng hồ realtime
+    setInterval(() => {
+      document.getElementById("clock").textContent =
+        "🕒 " + new Date().toLocaleString("vi-VN");
+    }, 1000);
+
+    // Khôi phục địa điểm đã nhập lần trước
+    document.getElementById("location").value = localStorage.getItem("lastLocation") || "";
+
+    (async () => {
+      try {
+        await Camera.start(video, "user");
+      } catch (e) {
+        resultEl.innerHTML = `<div class="result err"><div class="meta">⚠️ ${e.message}</div></div>`;
+        document.getElementById("captureBtn").disabled = true;
+      }
+      gps = await getGPS();
+      document.getElementById("gpsInfo").textContent = gps
+        ? `📍 ${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}`
+        : "📍 Không lấy được GPS (vẫn điểm danh được)";
+    })();
+
+    document.getElementById("captureBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("captureBtn");
+      btn.disabled = true; btn.textContent = "Đang nhận diện...";
+      resultEl.innerHTML = "";
+      const loc = document.getElementById("location").value.trim();
+      localStorage.setItem("lastLocation", loc);
+
+      const blob = await Camera.capture(video);
+      const fd = new FormData();
+      fd.append("image", blob, "att.jpg");
+      fd.append("location", loc);
+      fd.append("source", "web");
+      if (gps) { fd.append("gps_lat", gps.lat); fd.append("gps_lng", gps.lng); }
+
+      try {
+        const r = await api("/api/attendance/recognize", { method: "POST", body: fd });
+        if (r.matched) {
+          resultEl.innerHTML = `<div class="result ok">
+            <div class="name">✅ ${r.employee.full_name}</div>
+            <div class="meta">${r.employee.employee_code} · ${r.employee.department || ""}</div>
+            <div class="meta">${new Date(r.timestamp).toLocaleString("vi-VN")}</div>
+            <div class="meta">Độ tin cậy: ${(r.confidence*100).toFixed(1)}%</div>
+            <div class="meta">${r.message}</div></div>`;
+        } else {
+          resultEl.innerHTML = `<div class="result err">
+            <div class="name">❌ Không nhận diện</div>
+            <div class="meta">${r.message}</div></div>`;
+        }
+      } catch (e) {
+        resultEl.innerHTML = `<div class="result err"><div class="meta">${e.message}</div></div>`;
+      } finally {
+        btn.disabled = false; btn.textContent = "📸 Chụp để điểm danh";
+      }
+    });
+
+    window.addEventListener("pagehide", () => Camera.stop());
+  </script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Điểm danh khuôn mặt</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>Điểm danh khuôn mặt</h1>
+    <a href="#" id="logoutLink" class="hidden" onclick="Auth.logout()">Đăng xuất</a>
+  </header>
+
+  <div class="app">
+    <!-- Màn hình đăng nhập -->
+    <div id="loginCard" class="card">
+      <h2>Đăng nhập</h2>
+      <label>Tài khoản</label>
+      <input type="text" id="username" placeholder="admin" autocomplete="username">
+      <label>Mật khẩu</label>
+      <input type="password" id="password" placeholder="••••••" autocomplete="current-password">
+      <button class="btn" id="loginBtn">Đăng nhập</button>
+      <p class="muted" style="margin-top:14px">Mặc định: admin / 123456 (đổi trong cấu hình server).</p>
+    </div>
+
+    <!-- Menu chính -->
+    <div id="menu" class="hidden">
+      <div class="menu-grid">
+        <a href="/attendance.html" class="btn big ok">📸 Chụp & Điểm danh</a>
+        <a href="/enroll.html" class="btn big">🧑 Đăng ký khuôn mặt</a>
+        <a href="/logs.html" class="btn secondary">📋 Xem lịch sử điểm danh</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    function showMenu() {
+      document.getElementById("loginCard").classList.add("hidden");
+      document.getElementById("menu").classList.remove("hidden");
+      document.getElementById("logoutLink").classList.remove("hidden");
+    }
+    if (Auth.token) showMenu();
+
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+      if (!username || !password) return toast("Nhập tài khoản và mật khẩu");
+      try {
+        const r = await api("/api/auth/login", { method: "POST", auth: false,
+          body: { username, password } });
+        Auth.token = r.token; Auth.user = r.username;
+        showMenu();
+      } catch (e) { toast(e.message); }
+    });
+    document.getElementById("password").addEventListener("keydown",
+      e => { if (e.key === "Enter") document.getElementById("loginBtn").click(); });
+  </script>
+</body>
+</html>

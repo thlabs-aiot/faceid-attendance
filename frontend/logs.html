@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lịch sử điểm danh</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>Lịch sử điểm danh</h1>
+    <a href="/">← Về</a>
+  </header>
+  <div class="app">
+    <div class="card">
+      <table>
+        <thead><tr><th>Tên</th><th>Mã NV</th><th>Thời gian</th><th>Địa điểm</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="4" class="muted">Đang tải...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <script src="/js/common.js"></script>
+  <script>
+    Auth.requireLogin();
+    (async () => {
+      try {
+        const rows = await api("/api/attendance/logs?limit=100");
+        const tbody = document.getElementById("rows");
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="4" class="muted">Chưa có dữ liệu</td></tr>'; return; }
+        tbody.innerHTML = rows.map(r => `<tr>
+          <td>${r.full_name}</td><td>${r.employee_code}</td>
+          <td>${new Date(r.timestamp).toLocaleString("vi-VN")}</td>
+          <td>${r.location || ""}</td></tr>`).join("");
+      } catch (e) { toast(e.message); }
+    })();
+  </script>
+</body>
+</html>
