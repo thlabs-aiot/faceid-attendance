@@ -123,5 +123,6 @@ def logs(limit: int = 50, db: Session = Depends(get_db), _user: str = Depends(re
             "source": r.source,
             "location": r.location,
             "confidence": r.confidence,
+            "image_url": f"/media/{r.image_path}" if r.image_path else None,
         })
     return out

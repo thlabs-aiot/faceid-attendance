@@ -1,9 +1,9 @@
 import { useState } from "react";
 import {
-  UserPlus, Camera, CheckCircle2, XCircle, Trash2, AlertTriangle, ArrowLeft,
+  UserPlus, CheckCircle2, XCircle, Trash2, AlertTriangle, ArrowLeft,
 } from "lucide-react";
 import { enroll, isLoggedIn } from "../lib/api";
-import { capturePhoto } from "../lib/capture";
+import CameraView from "../components/CameraView";
 
 const STEPS = [
   { label: "front", text: "Nhìn thẳng vào camera" },
@@ -41,16 +41,10 @@ export default function EnrollView({ goSettings }) {
     setPhase("scan");
   };
 
-  const captureStep = async () => {
+  const onShot = (blob) => {
     setResult(null);
-    try {
-      const blob = await capturePhoto();
-      if (!blob) return;
-      const label = STEPS[Math.min(captures.length, STEPS.length - 1)].label;
-      setCaptures((c) => [...c, { blob, label, url: URL.createObjectURL(blob) }]);
-    } catch (e) {
-      setResult({ ok: false, text: e.message });
-    }
+    const label = STEPS[Math.min(captures.length, STEPS.length - 1)].label;
+    setCaptures((c) => [...c, { blob, label, url: URL.createObjectURL(blob) }]);
   };
 
   const removeAt = (i) => setCaptures((c) => c.filter((_, idx) => idx !== i));
@@ -103,16 +97,15 @@ export default function EnrollView({ goSettings }) {
             <ArrowLeft className="h-4 w-4" /> Sửa thông tin
           </button>
 
-          <div className="rounded-2xl border border-gray-800 bg-white/5 p-4 text-center backdrop-blur-md">
+          <div className="text-center">
             <p className="text-xs text-gray-500">Bước 2 — Chụp các góc mặt ({captures.length}/{STEPS.length})</p>
             <p className="my-2 rounded-lg bg-amber-500/10 py-2 text-base font-semibold text-amber-300">
               {captures.length >= STEPS.length ? "Đã đủ góc! Có thể hoàn tất." : STEPS[nextStep].text}
             </p>
-            <button onClick={captureStep}
-              className="mx-auto flex items-center gap-2 rounded-xl bg-[#00F0FF]/15 px-5 py-3 font-semibold text-[#00F0FF] ring-1 ring-[#00F0FF]/40">
-              <Camera className="h-5 w-5" /> Chụp góc này
-            </button>
           </div>
+
+          <CameraView onCapture={onShot} captureLabel="Chụp góc này" defaultFacing="user" />
+
 
           {captures.length > 0 && (
             <div className="flex flex-wrap gap-2">

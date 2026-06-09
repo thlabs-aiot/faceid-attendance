@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { RefreshCw, MapPin } from "lucide-react";
-import { fetchLogs, isLoggedIn } from "../lib/api";
+import { fetchLogs, isLoggedIn, getBackendUrl } from "../lib/api";
 import { avatarDataUri } from "../lib/avatar";
 
 export default function HistoryView({ goSettings }) {
@@ -44,7 +44,8 @@ export default function HistoryView({ goSettings }) {
         )}
         {rows.map((r) => (
           <div key={r.id} className="flex items-center gap-3 border-b border-gray-800/60 px-4 py-3 last:border-0">
-            <img src={avatarDataUri(r.full_name)} alt="" className="h-10 w-10 rounded-lg" />
+            <img src={r.image_url ? getBackendUrl() + r.image_url : avatarDataUri(r.full_name)}
+              alt="" className="h-12 w-12 rounded-lg object-cover" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-gray-100">{r.full_name}</p>
               <p className="text-[11px] text-gray-500">{r.employee_code}</p>

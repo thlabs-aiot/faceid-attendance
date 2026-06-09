@@ -1,29 +1,36 @@
 import { useEffect, useState } from "react";
-import { Camera, MapPin, Clock, CheckCircle2, XCircle, AlertTriangle, ScanFace } from "lucide-react";
+import { MapPin, Clock, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
 import { recognize, isLoggedIn } from "../lib/api";
-import { capturePhoto, getGps } from "../lib/capture";
+import { getGps } from "../lib/capture";
+import CameraView from "../components/CameraView";
 
 export default function AttendanceView({ goSettings }) {
   const [now, setNow] = useState(new Date());
   const [location, setLocation] = useState(localStorage.getItem("lastLocation") || "");
+  const [gps, setGps] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState(null); // backend response
+  const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const logged = isLoggedIn();
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
+    getGps().then(setGps);
     return () => clearInterval(t);
   }, []);
 
-  const onCapture = async () => {
+  // Nội dung dấu chìm in lên ảnh lúc chụp.
+  const watermark = () => [
+    new Date().toLocaleString("vi-VN"),
+    gps ? `GPS: ${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}` : "GPS: không có",
+    location ? `Địa điểm: ${location}` : null,
+  ];
+
+  const onShot = async (blob) => {
     setError(null); setResult(null);
     localStorage.setItem("lastLocation", location);
     setBusy(true);
     try {
-      const blob = await capturePhoto();
-      if (!blob) { setBusy(false); return; }   // người dùng huỷ
-      const gps = await getGps();
       const r = await recognize(blob, { location, gps });
       setResult(r);
     } catch (e) {
@@ -47,34 +54,31 @@ export default function AttendanceView({ goSettings }) {
 
   return (
     <div className="mx-auto w-full max-w-md space-y-4">
-      {/* Thông tin ca */}
       <div className="rounded-2xl border border-gray-800 bg-white/5 p-4 backdrop-blur-md">
-        <div className="mb-3 flex items-center gap-2 text-sm text-[#00F0FF]">
-          <Clock className="h-4 w-4" />
-          <span className="font-mono tabular-nums">{now.toLocaleString("vi-VN")}</span>
+        <div className="mb-3 flex items-center justify-between text-sm">
+          <span className="flex items-center gap-1.5 text-[#00F0FF]">
+            <Clock className="h-4 w-4" /> <span className="font-mono tabular-nums">{now.toLocaleTimeString("vi-VN")}</span>
+          </span>
+          <span className="flex items-center gap-1 text-xs text-gray-400">
+            <MapPin className="h-3.5 w-3.5" />
+            {gps ? `${gps.lat.toFixed(4)}, ${gps.lng.toFixed(4)}` : "đang lấy GPS..."}
+          </span>
         </div>
-        <label className="mb-1 block text-sm text-gray-400">Địa điểm</label>
         <div className="flex items-center gap-2 rounded-xl border border-gray-700 bg-black/30 px-3">
           <MapPin className="h-4 w-4 text-gray-500" />
           <input value={location} onChange={(e) => setLocation(e.target.value)}
-            placeholder="VD: Cổng chính - Xưởng B"
+            placeholder="Địa điểm (VD: Cổng chính - Xưởng B)"
             className="w-full bg-transparent py-3 text-gray-100 placeholder:text-gray-600 focus:outline-none" />
         </div>
       </div>
 
-      {/* Nút chụp lớn */}
-      <button onClick={onCapture} disabled={busy}
-        className="group relative flex w-full flex-col items-center gap-3 rounded-3xl border border-[#00F0FF]/30 bg-gradient-to-b from-[#0057FF]/20 to-[#00F0FF]/5 py-10 backdrop-blur-md disabled:opacity-60">
-        <div className={`grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-[#0057FF] to-[#00F0FF] ${busy ? "animate-pulse" : "animate-pulse-glow"}`}>
-          {busy ? <ScanFace className="h-10 w-10 text-white" /> : <Camera className="h-10 w-10 text-white" />}
-        </div>
-        <span className="text-lg font-bold text-white">
-          {busy ? "Đang nhận diện..." : "Chụp để điểm danh"}
-        </span>
-        <span className="text-xs text-gray-400">Đưa khuôn mặt vào khung & chụp</span>
-      </button>
+      <CameraView onCapture={onShot} captureLabel="Chụp để điểm danh"
+        watermark={watermark} busy={busy} defaultFacing="user" />
 
-      {/* Kết quả */}
+      <p className="text-center text-xs text-gray-500">
+        Ảnh chụp sẽ đóng dấu chìm thời gian + vị trí, lưu vào lịch sử và gửi server nhận diện.
+      </p>
+
       {error && (
         <div className="flex items-center gap-2 rounded-2xl border border-[#FF3B30]/30 bg-[#FF3B30]/10 px-4 py-4 text-[#FF3B30]">
           <XCircle className="h-5 w-5 shrink-0" /> <span className="text-sm">{error}</span>

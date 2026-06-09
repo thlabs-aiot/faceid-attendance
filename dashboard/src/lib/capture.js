@@ -37,6 +37,19 @@ export async function capturePhoto() {
   });
 }
 
+// Xin quyền camera + vị trí trên Android (gọi trước khi mở camera live).
+export async function ensurePermissions() {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    const { Camera } = await import("@capacitor/camera");
+    await Camera.requestPermissions({ permissions: ["camera"] });
+  } catch {}
+  try {
+    const { Geolocation } = await import("@capacitor/geolocation");
+    await Geolocation.requestPermissions();
+  } catch {}
+}
+
 // Lấy GPS (best-effort), trả về {lat,lng} hoặc null.
 export async function getGps() {
   try {

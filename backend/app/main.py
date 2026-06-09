@@ -37,5 +37,8 @@ def health():
     return {"status": "ok"}
 
 
+# Phục vụ ảnh đã chụp (để app/web hiển thị trong lịch sử)
+app.mount("/media", StaticFiles(directory=str(config.IMAGE_DIR)), name="media")
+
 # Phục vụ web app (đặt cuối cùng để không che các route /api)
 app.mount("/", StaticFiles(directory=str(config.FRONTEND_DIR), html=True), name="frontend")
