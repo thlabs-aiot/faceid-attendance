@@ -142,3 +142,26 @@ export async function getGps() {
   }
 }
 
+// Lấy địa chỉ từ GPS (Reverse Geocoding) bằng OpenStreetMap Nominatim
+export async function reverseGeocode(lat, lng) {
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=14&addressdetails=1`, {
+      headers: { "Accept-Language": "vi-VN,vi;q=0.9" }
+    });
+    const data = await res.json();
+    if (data && data.address) {
+      const a = data.address;
+      const parts = [];
+      if (a.suburb || a.village || a.quarter) parts.push(a.suburb || a.village || a.quarter);
+      if (a.city_district || a.county || a.town || a.district) parts.push(a.city_district || a.county || a.town || a.district);
+      if (a.city || a.state || a.province) parts.push(a.city || a.state || a.province);
+      if (parts.length > 0) return parts.join(", ");
+      return data.display_name;
+    }
+    return null;
+  } catch (e) {
+    console.warn("[GPS] Reverse geocode failed:", e);
+    return null;
+  }
+}
+

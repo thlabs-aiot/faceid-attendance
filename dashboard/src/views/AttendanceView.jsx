@@ -1,11 +1,12 @@
 import { useEffect, useState, useRef } from "react";
 import { CheckCircle2, XCircle, AlertTriangle, Loader2 } from "lucide-react";
 import { recognize, isLoggedIn } from "../lib/api";
-import { getGps } from "../lib/capture";
+import { getGps, reverseGeocode } from "../lib/capture";
 import CameraView from "../components/CameraView";
 
 export default function AttendanceView({ goSettings }) {
   const [gps, setGps] = useState(null);
+  const [gpsAddress, setGpsAddress] = useState(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -19,6 +20,13 @@ export default function AttendanceView({ goSettings }) {
     return () => clearInterval(t);
   }, []);
 
+  // Lấy địa chỉ cụ thể (Reverse Geocode) khi có tọa độ mới
+  useEffect(() => {
+    if (gps && gps.lat && gps.lng) {
+      reverseGeocode(gps.lat, gps.lng).then(setGpsAddress);
+    }
+  }, [gps]);
+
   // Tự ẩn kết quả sau 8 giây
   useEffect(() => {
     if (result || error) {
@@ -28,11 +36,14 @@ export default function AttendanceView({ goSettings }) {
     return () => clearTimeout(resultTimer.current);
   }, [result, error]);
 
-  // Watermark tự động (thời gian + GPS)
-  const watermark = () => [
-    new Date().toLocaleString("vi-VN"),
-    gps ? `GPS: ${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}` : "GPS: không có",
-  ];
+  // Watermark tự động (thời gian + GPS + địa chỉ)
+  const watermark = () => {
+    const lines = [new Date().toLocaleString("vi-VN")];
+    if (gps) lines.push(`GPS: ${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}`);
+    else lines.push("GPS: không có");
+    if (gpsAddress) lines.push(gpsAddress);
+    return lines;
+  };
 
   const onShot = async (blob) => {
     setError(null); setResult(null);
@@ -93,7 +104,8 @@ export default function AttendanceView({ goSettings }) {
                 </div>
                 <div className="rounded-lg bg-black/20 p-2">
                   <p className="text-gray-500 mb-0.5">Tọa độ GPS</p>
-                  <p className="font-mono text-gray-200">{gps ? `${gps.lat.toFixed(4)}, ${gps.lng.toFixed(4)}` : "Không có"}</p>
+                  <p className="font-mono text-gray-200 mb-1">{gps ? `${gps.lat.toFixed(4)}, ${gps.lng.toFixed(4)}` : "Không có"}</p>
+                  {gpsAddress && <p className="text-emerald-200/80 text-[10px] leading-tight truncate" title={gpsAddress}>{gpsAddress}</p>}
                 </div>
               </div>
             </div>

@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { RefreshCw, MapPin, X, Clock, Target, Smartphone } from "lucide-react";
 import { fetchLogs, isLoggedIn, getBackendUrl } from "../lib/api";
 import { avatarDataUri } from "../lib/avatar";
+import { reverseGeocode } from "../lib/capture";
 
 export default function HistoryView({ goSettings }) {
   const [rows, setRows] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [selectedRow, setSelectedRow] = useState(null);
+  const [modalAddress, setModalAddress] = useState(null);
 
   const load = async () => {
     setBusy(true); setError(null);
@@ -17,6 +19,18 @@ export default function HistoryView({ goSettings }) {
   };
 
   useEffect(() => { if (isLoggedIn()) load(); }, []);
+
+  // Fetch địa chỉ khi bật modal
+  useEffect(() => {
+    if (selectedRow && selectedRow.gps_lat && selectedRow.gps_lng) {
+      setModalAddress("Đang tải địa chỉ...");
+      reverseGeocode(selectedRow.gps_lat, selectedRow.gps_lng).then((addr) => {
+        setModalAddress(addr || "Không xác định được địa chỉ");
+      });
+    } else {
+      setModalAddress(null);
+    }
+  }, [selectedRow]);
 
   if (!isLoggedIn()) {
     return (
@@ -96,9 +110,10 @@ export default function HistoryView({ goSettings }) {
               <div className="rounded-xl border border-gray-800 bg-white/5 p-3">
                  <p className="flex items-center gap-1.5 text-[11px] text-gray-500 mb-1"><MapPin className="h-3.5 w-3.5" /> Vị trí</p>
                  <p className="text-sm text-gray-200 mb-1">{selectedRow.location || "Không ghi nhận địa điểm"}</p>
-                 <p className="font-mono text-xs text-gray-500">
+                 <p className="font-mono text-xs text-gray-500 mb-1">
                     GPS: {selectedRow.gps_lat && selectedRow.gps_lng ? `${selectedRow.gps_lat}, ${selectedRow.gps_lng}` : "Không có tọa độ"}
                  </p>
+                 {modalAddress && <p className="text-[11px] text-emerald-200/80 leading-snug">{modalAddress}</p>}
               </div>
               
               <div className="rounded-xl border border-gray-800 bg-white/5 p-3 flex justify-between items-center">
@@ -106,7 +121,7 @@ export default function HistoryView({ goSettings }) {
                  <p className="text-sm text-gray-200 capitalize">{selectedRow.source}</p>
               </div>
               
-              <button onClick={() => setSelectedRow(null)} className="w-full py-3 rounded-xl bg-white/10 text-white font-semibold mt-2">
+              <button onClick={() => setSelectedRow(null)} className="w-full py-3 rounded-xl bg-white/10 text-white font-semibold mt-2 hover:bg-white/20 transition-colors">
                 Đóng
               </button>
             </div>
