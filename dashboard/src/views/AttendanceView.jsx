@@ -97,16 +97,16 @@ export default function AttendanceView({ goSettings }) {
                 {result.employee.employee_code} · {result.employee.department || ""}
               </p>
               
-              <div className="grid grid-cols-2 gap-2 text-[11px]">
+              <div className="grid grid-cols-2 gap-2 text-[11px] mb-2">
                 <div className="rounded-lg bg-black/20 p-2">
                   <p className="text-gray-500 mb-0.5">Thời gian</p>
                   <p className="font-mono text-gray-200">{new Date(result.timestamp).toLocaleTimeString("vi-VN")}</p>
                 </div>
-                <div className="rounded-lg bg-black/20 p-2">
-                  <p className="text-gray-500 mb-0.5">Tọa độ GPS</p>
-                  <p className="font-mono text-gray-200 mb-1">{gps ? `${gps.lat.toFixed(4)}, ${gps.lng.toFixed(4)}` : "Không có"}</p>
-                  {gpsAddress && <p className="text-emerald-200/80 text-[10px] leading-tight truncate" title={gpsAddress}>{gpsAddress}</p>}
-                </div>
+              </div>
+              <div className="rounded-lg bg-black/20 p-2 text-[11px]">
+                <p className="text-gray-500 mb-0.5">Tọa độ GPS</p>
+                <p className="font-mono text-gray-200 mb-1">{gps ? `${gps.lat.toFixed(4)}, ${gps.lng.toFixed(4)}` : "Không có"}</p>
+                {gpsAddress && <p className="text-emerald-200/80 text-[10px] leading-snug">{gpsAddress}</p>}
               </div>
             </div>
             <div className="text-right shrink-0">

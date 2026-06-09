@@ -76,8 +76,7 @@ export async function fetchLogs(limit = 50) {
   return req(`/api/attendance/logs?limit=${limit}`);
 }
 
-// Đăng ký khuôn mặt người mới: gửi thông tin + nhiều ảnh đa góc.
-// captures = [{ blob, label }, ...]
+// Đăng ký khuôn mặt người mới (dành cho admin).
 export async function enroll(info, captures) {
   const fd = new FormData();
   fd.append("employee_code", info.employee_code);
@@ -87,4 +86,17 @@ export async function enroll(info, captures) {
   fd.append("angles", JSON.stringify(captures.map((c) => c.label)));
   captures.forEach((c, i) => fd.append("images", c.blob, `face_${i}.jpg`));
   return req("/api/enroll", { method: "POST", body: fd });
+}
+
+// Đăng ký tài khoản nhân viên (Self-Registration)
+export async function register(info, captures) {
+  const fd = new FormData();
+  fd.append("username", info.username);
+  fd.append("password", info.password);
+  fd.append("employee_code", info.employee_code);
+  fd.append("full_name", info.full_name);
+  fd.append("department", info.department || "");
+  fd.append("angles", JSON.stringify(captures.map((c) => c.label)));
+  captures.forEach((c, i) => fd.append("images", c.blob, `face_${i}.jpg`));
+  return req("/api/auth/register", { method: "POST", body: fd, auth: false });
 }
