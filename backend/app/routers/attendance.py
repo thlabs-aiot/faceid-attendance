@@ -135,7 +135,7 @@ def dashboard_stats(db: Session = Depends(get_db), _admin: dict = Depends(requir
     
     total_emps = db.query(Employee).count()
     
-    today = datetime.utcnow().date()
+    today = datetime.now().date()
     # Danh sách NV điểm danh hôm nay
     logs_today = db.query(AttendanceLog).filter(AttendanceLog.timestamp >= datetime(today.year, today.month, today.day)).all()
     present_emps = len(set(log.employee_id for log in logs_today if log.employee_id))

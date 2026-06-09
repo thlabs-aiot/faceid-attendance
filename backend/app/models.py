@@ -27,7 +27,7 @@ class Employee(Base):
     full_name = Column(String, nullable=False)                               # Họ tên
     department = Column(String)                                              # Phòng/Tổ
     job_title = Column(String)                                              # Công việc
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.now)
 
     embeddings = relationship("FaceEmbedding", back_populates="employee",
                               cascade="all, delete-orphan")
@@ -43,7 +43,7 @@ class FaceEmbedding(Base):
     vector = Column(Text, nullable=False)   # JSON list[float] đã chuẩn hoá L2
     angle = Column(String)                  # nhãn góc: front/left/right/up/down
     image_path = Column(String)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.now)
 
     employee = relationship("Employee", back_populates="embeddings")
 
@@ -53,7 +53,7 @@ class AttendanceLog(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     employee_id = Column(Integer, ForeignKey("employees.id"), nullable=True)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)  # giờ server
+    timestamp = Column(DateTime, default=datetime.now, index=True)  # giờ server
     source = Column(String)             # "web" hoặc "jetson"
     confidence = Column(Float)          # độ tương đồng khi nhận diện
     location = Column(String)           # tên địa điểm (người dùng/cấu hình)
