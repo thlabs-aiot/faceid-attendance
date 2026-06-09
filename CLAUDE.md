@@ -186,6 +186,7 @@ Nhận diện: cosine similarity embedding đã chuẩn hoá; ngưỡng `RECOGNI
 5. `98bd69d` — **CameraView**: camera live lớn + **tracking FaceDetector** + **dấu chìm GPS/thời gian**; lịch sử hiển thị ảnh thật (backend mount `/media`, trả `image_url`).
 6. `7024a30` — thêm `CLAUDE.md`.
 7. (sau đó) — **PermissionsGate**: bảng xin quyền Camera + Vị trí hiện khi mở app (native), có nút cấp lại quyền trong Cài đặt. Hàm trong `lib/capture.js`: `getPermissionStatus`, `requestAllPermissions`, `isNative`.
+8. (sau đó) — **Sửa lỗi quyền Android**: PermissionsGate không hiện hộp thoại xin quyền. Nguyên nhân: thiếu khai báo permissions trong AndroidManifest, catch rỗng nuốt lỗi. Sửa: thêm `plugins` config trong `capacitor.config.json`, inject permissions vào CI workflow, log lỗi chi tiết trong `capture.js`, cải thiện UX PermissionsGate (trạng thái checking, hướng dẫn mở Settings khi bị denied, auto re-check khi quay lại app).
 
 Cả 4 lần build APK trước đều **thành công** (~2 phút/lần).
 

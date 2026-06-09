@@ -43,6 +43,30 @@ jobs:
         working-directory: dashboard
         run: npx cap sync android
 
+      - name: Ensure Android permissions in Manifest
+        working-directory: dashboard
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          echo "=== AndroidManifest BEFORE ==="
+          cat "$MANIFEST"
+          echo ""
+
+          # Thêm quyền CAMERA nếu chưa có
+          if ! grep -q "android.permission.CAMERA" "$MANIFEST"; then
+            echo ">> Injecting CAMERA permission"
+            sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application|' "$MANIFEST"
+          fi
+
+          # Thêm quyền LOCATION nếu chưa có
+          if ! grep -q "android.permission.ACCESS_FINE_LOCATION" "$MANIFEST"; then
+            echo ">> Injecting LOCATION permissions"
+            sed -i 's|<application|<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <application|' "$MANIFEST"
+          fi
+
+          echo ""
+          echo "=== AndroidManifest AFTER ==="
+          cat "$MANIFEST"
+
       - name: Build debug APK
         working-directory: dashboard/android
         run: |
@@ -55,3 +79,4 @@ jobs:
           name: FaceID-Attendance-debug-apk
           path: dashboard/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+

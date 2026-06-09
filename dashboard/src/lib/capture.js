@@ -44,12 +44,18 @@ export async function ensurePermissions() {
   if (!Capacitor.isNativePlatform()) return;
   try {
     const { Camera } = await import("@capacitor/camera");
-    await Camera.requestPermissions({ permissions: ["camera"] });
-  } catch {}
+    const camResult = await Camera.requestPermissions({ permissions: ["camera"] });
+    console.log("[Permissions] ensurePermissions camera:", camResult.camera);
+  } catch (e) {
+    console.error("[Permissions] ensurePermissions camera failed:", e);
+  }
   try {
     const { Geolocation } = await import("@capacitor/geolocation");
-    await Geolocation.requestPermissions();
-  } catch {}
+    const geoResult = await Geolocation.requestPermissions();
+    console.log("[Permissions] ensurePermissions location:", geoResult.location);
+  } catch (e) {
+    console.error("[Permissions] ensurePermissions geolocation failed:", e);
+  }
 }
 
 // Trạng thái quyền hiện tại: { native, camera, location }
@@ -60,12 +66,20 @@ export async function getPermissionStatus() {
   const out = { native: true, camera: "unknown", location: "unknown" };
   try {
     const { Camera } = await import("@capacitor/camera");
-    out.camera = (await Camera.checkPermissions()).camera;
-  } catch {}
+    const camStatus = await Camera.checkPermissions();
+    out.camera = camStatus.camera;
+    console.log("[Permissions] checkPermissions camera:", camStatus.camera);
+  } catch (e) {
+    console.error("[Permissions] checkPermissions camera failed:", e);
+  }
   try {
     const { Geolocation } = await import("@capacitor/geolocation");
-    out.location = (await Geolocation.checkPermissions()).location;
-  } catch {}
+    const geoStatus = await Geolocation.checkPermissions();
+    out.location = geoStatus.location;
+    console.log("[Permissions] checkPermissions location:", geoStatus.location);
+  } catch (e) {
+    console.error("[Permissions] checkPermissions geolocation failed:", e);
+  }
   return out;
 }
 
@@ -73,15 +87,37 @@ export async function getPermissionStatus() {
 export async function requestAllPermissions() {
   if (!Capacitor.isNativePlatform())
     return { native: false, camera: "granted", location: "granted" };
+
+  const result = { native: true, camera: "unknown", location: "unknown" };
+
   try {
     const { Camera } = await import("@capacitor/camera");
-    await Camera.requestPermissions({ permissions: ["camera"] });
-  } catch {}
+    const camResult = await Camera.requestPermissions({ permissions: ["camera"] });
+    result.camera = camResult.camera;
+    console.log("[Permissions] requestPermissions camera:", camResult.camera);
+  } catch (e) {
+    console.error("[Permissions] requestPermissions camera failed:", e);
+  }
+
   try {
     const { Geolocation } = await import("@capacitor/geolocation");
-    await Geolocation.requestPermissions();
-  } catch {}
-  return getPermissionStatus();
+    const geoResult = await Geolocation.requestPermissions();
+    result.location = geoResult.location;
+    console.log("[Permissions] requestPermissions location:", geoResult.location);
+  } catch (e) {
+    console.error("[Permissions] requestPermissions geolocation failed:", e);
+  }
+
+  console.log("[Permissions] Final status after request:", result);
+  return result;
+}
+
+// Mở cài đặt ứng dụng Android (khi quyền bị từ chối vĩnh viễn).
+// Hiện tại chỉ log — hướng dẫn user mở Settings thủ công qua PermissionsGate UI.
+export async function openAppSettings() {
+  if (!Capacitor.isNativePlatform()) return false;
+  console.log("[Permissions] User needs to open device Settings > Apps > FaceID Attendance > Permissions manually.");
+  return false;
 }
 
 // Lấy GPS (best-effort), trả về {lat,lng} hoặc null.
@@ -100,7 +136,9 @@ export async function getGps() {
         { enableHighAccuracy: true, timeout: 5000 }
       );
     });
-  } catch {
+  } catch (e) {
+    console.warn("[GPS] Failed to get position:", e);
     return null;
   }
 }
+
